@@ -4,7 +4,7 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { registerIpcHandlers } from './ipc'
 
 function createWindow(): BrowserWindow {
-  const preloadPath = join(__dirname, '../preload/index.js')
+  const preloadPath = join(__dirname, '../preload/index.cjs')
 
   const mainWindow = new BrowserWindow({
     width: 1100,
@@ -20,8 +20,8 @@ function createWindow(): BrowserWindow {
       preload: preloadPath,
       sandbox: false,
       contextIsolation: true,
-      nodeIntegration: false
-    }
+      nodeIntegration: false,
+    },
   })
 
   mainWindow.on('ready-to-show', () => {
@@ -81,10 +81,10 @@ app.whenReady().then(() => {
             "style-src 'self' 'unsafe-inline'",
             "img-src 'self' data: https:",
             "connect-src 'self' http://localhost:36694 https://generativelanguage.googleapis.com https://api.x.ai https://api.z.ai https://api.minimax.io https://api.minimax.chat",
-            "font-src 'self' data:"
-          ].join('; ')
-        ]
-      }
+            "font-src 'self' data:",
+          ].join('; '),
+        ],
+      },
     })
   })
 
