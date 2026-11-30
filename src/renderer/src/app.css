@@ -184,27 +184,14 @@ html, body {
 }
 
 body {
-  padding: 20px;
+  padding: 0;
+  margin: 0;
   height: 100vh;
   box-sizing: border-box;
   overflow: hidden;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', Roboto, sans-serif;
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
-}
-
-/* Rounded window shadow via body::before */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 20px;
-  border-radius: 36px;
-  box-shadow:
-    0 4px 8px rgba(0,0,0,0.4),
-    0 8px 20px rgba(0,0,0,0.45),
-    0 14px 36px rgba(0,0,0,0.35);
-  pointer-events: none;
-  z-index: -1;
 }
 
 /* App container — the rounded glass panel */
