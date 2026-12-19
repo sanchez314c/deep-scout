@@ -4,3 +4,8 @@ dist
 .env
 *.tsbuildinfo
 .DS_Store
+archive/
+.env.*
+!.env.example
+.venv/
+venv/
