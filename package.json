@@ -2,8 +2,9 @@
   "name": "deep-scout",
   "version": "1.0.0",
   "description": "Autonomous Web Research Engine",
+  "type": "module",
   "main": "./out/main/index.js",
-  "author": "DeepScout",
+  "author": "Jason Paul Michaels",
   "license": "MIT",
   "scripts": {
     "dev": "electron-vite dev",
@@ -11,28 +12,36 @@
     "build:linux": "npm run build && electron-builder --linux",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json",
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json",
-    "typecheck": "npm run typecheck:node && npm run typecheck:web"
+    "typecheck": "npm run typecheck:node && npm run typecheck:web",
+    "lint": "eslint src/",
+    "lint:fix": "eslint src/ --fix",
+    "format": "prettier --write \"src/**/*.{ts,tsx}\""
   },
   "dependencies": {
-    "@google/genai": "^1.47.0",
-    "lucide-react": "^0.474.0",
-    "openai": "^6.33.0",
-    "zustand": "^5.0.3"
+    "@google/genai": "^1.52.0",
+    "lucide-react": "^1.14.0",
+    "openai": "^6.36.0",
+    "zustand": "^5.0.13"
   },
   "devDependencies": {
-    "@electron-toolkit/preload": "^3.0.1",
+    "@electron-toolkit/preload": "^3.0.2",
     "@electron-toolkit/utils": "^4.0.0",
-    "@tailwindcss/vite": "^4.1.4",
-    "@types/react": "^19.1.2",
-    "@types/react-dom": "^19.1.2",
-    "@vitejs/plugin-react": "^4.4.1",
-    "electron": "^35.2.1",
-    "electron-builder": "^25.1.8",
-    "electron-vite": "^3.1.0",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "tailwindcss": "^4.1.4",
-    "typescript": "^5.8.3",
-    "vite": "^6.3.3"
+    "@eslint/js": "^10.0.1",
+    "@tailwindcss/vite": "^4.2.4",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.0.0",
+    "electron": "^41.5.0",
+    "electron-builder": "^26.8.1",
+    "electron-vite": "^5.0.0",
+    "eslint": "^10.3.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "prettier": "^3.8.3",
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5",
+    "tailwindcss": "^4.2.4",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.59.2",
+    "vite": "^7.0.0"
   }
 }

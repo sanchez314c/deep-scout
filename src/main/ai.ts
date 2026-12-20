@@ -10,7 +10,7 @@ export interface TextGenerator {
   generateText(
     systemPrompt: string,
     userPrompt: string,
-    opts?: { temperature?: number }
+    opts?: { temperature?: number; signal?: AbortSignal },
   ): Promise<AIResponse>
 }
 
@@ -27,11 +27,19 @@ class GeminiGenerator implements TextGenerator {
     this.model = model
   }
 
-  async generateText(systemPrompt: string, userPrompt: string, opts?: { temperature?: number }): Promise<AIResponse> {
+  async generateText(
+    systemPrompt: string,
+    userPrompt: string,
+    opts?: { temperature?: number; signal?: AbortSignal },
+  ): Promise<AIResponse> {
     const response = await this.client.models.generateContent({
       model: this.model,
       contents: userPrompt,
-      config: { systemInstruction: systemPrompt, temperature: opts?.temperature ?? 0.7 },
+      config: {
+        systemInstruction: systemPrompt,
+        temperature: opts?.temperature ?? 0.7,
+        abortSignal: opts?.signal,
+      },
     })
     return { text: response.text ?? '' }
   }
@@ -48,15 +56,22 @@ class OpenAICompatibleGenerator implements TextGenerator {
     this.model = model
   }
 
-  async generateText(systemPrompt: string, userPrompt: string, opts?: { temperature?: number }): Promise<AIResponse> {
-    const response = await this.client.chat.completions.create({
-      model: this.model,
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt },
-      ],
-      temperature: opts?.temperature ?? 0.7,
-    })
+  async generateText(
+    systemPrompt: string,
+    userPrompt: string,
+    opts?: { temperature?: number; signal?: AbortSignal },
+  ): Promise<AIResponse> {
+    const response = await this.client.chat.completions.create(
+      {
+        model: this.model,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt },
+        ],
+        temperature: opts?.temperature ?? 0.7,
+      },
+      { signal: opts?.signal },
+    )
     let text = response.choices[0]?.message?.content ?? ''
     text = text.replace(/<think>[\s\S]*?<\/think>/gi, '').trim()
     return { text }
@@ -100,6 +115,9 @@ const PROVIDERS: Record<ProviderName, ProviderConfig> = {
 // ─── List models from provider API ──────────────────────────────────────────
 
 export async function listModels(provider: ProviderName): Promise<ModelInfo[]> {
+  if (!Object.prototype.hasOwnProperty.call(PROVIDERS, provider)) {
+    throw new Error(`Unknown provider: ${provider}`)
+  }
   const config = PROVIDERS[provider]
   const apiKey = process.env[config.envKey]
 
@@ -192,6 +210,9 @@ function getDefaultModels(provider: ProviderName): ModelInfo[] {
 // ─── Create generator ───────────────────────────────────────────────────────
 
 export function createGenerator(provider: ProviderName, model: string): TextGenerator {
+  if (!Object.prototype.hasOwnProperty.call(PROVIDERS, provider)) {
+    throw new Error(`Unknown provider: ${provider}`)
+  }
   const config = PROVIDERS[provider]
   const apiKey = process.env[config.envKey]
   if (!apiKey) throw new Error(`${config.envKey} not set in environment`)

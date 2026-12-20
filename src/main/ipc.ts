@@ -1,5 +1,5 @@
 import { ipcMain, dialog, BrowserWindow } from 'electron'
-import { writeFileSync } from 'fs'
+import { writeFile } from 'fs/promises'
 import { createGenerator, listModels as listProviderModels } from './ai'
 import { ResearchEngine } from './researcher'
 import type { ResearchConfig, ResearchReport, ProviderName, ModelInfo } from '../preload/types'
@@ -30,7 +30,7 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
       mainWindow.webContents.send('research:log', {
         timestamp: Date.now(),
         type: 'error',
-        message: `Failed to initialize AI provider "${config.provider}": ${String(err)}`
+        message: `Failed to initialize AI provider "${config.provider}": ${String(err)}`,
       })
       throw err
     }
@@ -46,29 +46,30 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
         if (!mainWindow.isDestroyed()) {
           mainWindow.webContents.send('research:stateUpdate', state)
         }
-      }
+      },
     )
 
     activeEngine = engine
 
-    // Run async, send report when done
     engine
       .run(config)
       .then((report) => {
+        if (activeEngine !== engine) return
+        activeEngine = null
         if (!mainWindow.isDestroyed()) {
           mainWindow.webContents.send('research:reportReady', report)
         }
-        activeEngine = null
       })
       .catch((err) => {
+        if (activeEngine !== engine) return
+        activeEngine = null
         if (!mainWindow.isDestroyed()) {
           mainWindow.webContents.send('research:log', {
             timestamp: Date.now(),
             type: 'error',
-            message: `Research engine crashed: ${String(err)}`
+            message: `Research engine crashed: ${String(err)}`,
           })
         }
-        activeEngine = null
       })
   })
 
@@ -89,14 +90,14 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
       defaultPath: `research-report-${Date.now()}.md`,
       filters: [
         { name: 'Markdown', extensions: ['md'] },
-        { name: 'Text', extensions: ['txt'] }
-      ]
+        { name: 'Text', extensions: ['txt'] },
+      ],
     })
 
     if (result.canceled || !result.filePath) return ''
 
     const markdown = buildMarkdownReport(report)
-    writeFileSync(result.filePath, markdown, 'utf-8')
+    await writeFile(result.filePath, markdown, 'utf-8')
     return result.filePath
   })
 }
@@ -107,7 +108,9 @@ function buildMarkdownReport(report: ResearchReport): string {
   lines.push(`# DeepScout Research Report`)
   lines.push(``)
   lines.push(`**Question:** ${report.question}`)
-  lines.push(`**Duration:** ${report.duration}s | **Cycles:** ${report.totalCycles} | **Searches:** ${report.totalSearches} | **Pages Read:** ${report.totalPagesRead}`)
+  lines.push(
+    `**Duration:** ${report.duration}s | **Cycles:** ${report.totalCycles} | **Searches:** ${report.totalSearches} | **Pages Read:** ${report.totalPagesRead}`,
+  )
   lines.push(``)
   lines.push(`---`)
   lines.push(``)

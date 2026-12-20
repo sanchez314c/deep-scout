@@ -17,7 +17,7 @@ const api: IpcApi = {
     maximize: () => ipcRenderer.send('window:maximize'),
     close: () => ipcRenderer.send('window:close'),
     isMaximized: () => invoke<boolean>('window:isMaximized'),
-    onMaximizeChange: (cb) => onEvent<boolean>('window:maximizeChange', cb)
+    onMaximizeChange: (cb) => onEvent<boolean>('window:maximizeChange', cb),
   },
   research: {
     start: (config: ResearchConfig) => invoke<void>('research:start', config),
@@ -25,11 +25,9 @@ const api: IpcApi = {
     listModels: (provider: ProviderName) => invoke<ModelInfo[]>('research:listModels', provider),
     exportReport: (report: ResearchReport) => invoke<string>('research:exportReport', report),
     onLog: (cb: (entry: LogEntry) => void) => onEvent<LogEntry>('research:log', cb),
-    onStateUpdate: (cb: (state: ResearchState) => void) =>
-      onEvent<ResearchState>('research:stateUpdate', cb),
-    onReportReady: (cb: (report: ResearchReport) => void) =>
-      onEvent<ResearchReport>('research:reportReady', cb)
-  }
+    onStateUpdate: (cb: (state: ResearchState) => void) => onEvent<ResearchState>('research:stateUpdate', cb),
+    onReportReady: (cb: (report: ResearchReport) => void) => onEvent<ResearchReport>('research:reportReady', cb),
+  },
 }
 
 contextBridge.exposeInMainWorld('api', api)

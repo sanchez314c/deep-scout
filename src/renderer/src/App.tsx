@@ -47,23 +47,23 @@ function Titlebar() {
   return (
     <div
       className="titlebar-glass"
-      style={{
-        height: 38,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingLeft: 14,
-        paddingRight: 10,
-        flexShrink: 0,
-        position: 'relative',
-        zIndex: 60,
-        WebkitAppRegion: 'drag',
-      } as React.CSSProperties}
+      style={
+        {
+          height: 38,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingLeft: 14,
+          paddingRight: 10,
+          flexShrink: 0,
+          position: 'relative',
+          zIndex: 60,
+          WebkitAppRegion: 'drag',
+        } as React.CSSProperties
+      }
     >
       {/* Left: branding */}
-      <div
-        style={{ display: 'flex', alignItems: 'center', gap: 8, WebkitAppRegion: 'drag' } as React.CSSProperties}
-      >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, WebkitAppRegion: 'drag' } as React.CSSProperties}>
         <Search size={14} color="var(--accent-teal)" strokeWidth={2.5} />
         <span style={{ fontWeight: 700, fontSize: 13, color: 'var(--accent-teal)', letterSpacing: '0.04em' }}>
           DeepScout
@@ -82,14 +82,8 @@ function Titlebar() {
       </div>
 
       {/* Right: window controls */}
-      <div
-        style={{ display: 'flex', alignItems: 'center', gap: 6, WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-      >
-        <button
-          className="window-ctrl-btn"
-          onClick={() => window.api.window.minimize()}
-          title="Minimize"
-        >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
+        <button className="window-ctrl-btn" onClick={() => window.api.window.minimize()} title="Minimize">
           <Minus size={12} />
         </button>
         <button
@@ -99,11 +93,7 @@ function Titlebar() {
         >
           <Maximize2 size={11} />
         </button>
-        <button
-          className="window-ctrl-btn window-close-btn"
-          onClick={() => window.api.window.close()}
-          title="Close"
-        >
+        <button className="window-ctrl-btn window-close-btn" onClick={() => window.api.window.close()} title="Close">
           <X size={12} />
         </button>
       </div>
@@ -134,14 +124,10 @@ function StatusBar({ provider }: { provider: string }) {
       }}
     >
       <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-        Provider:{' '}
-        <span style={{ color: 'var(--text-secondary)' }}>
-          {PROVIDER_LABELS[provider] ?? provider}
-        </span>
+        Provider: <span style={{ color: 'var(--text-secondary)' }}>{PROVIDER_LABELS[provider] ?? provider}</span>
       </span>
       <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-        SearXNG:{' '}
-        <span style={{ color: 'var(--text-secondary)' }}>localhost:36694</span>
+        SearXNG: <span style={{ color: 'var(--text-secondary)' }}>localhost:36694</span>
       </span>
     </div>
   )
@@ -156,8 +142,21 @@ const DURATION_OPTIONS = [
 ]
 
 function InputView() {
-  const { question, duration, provider, model, availableModels, isLoadingModels, setQuestion, setDuration, setProvider, setModel, setAvailableModels, setIsLoadingModels, setView } =
-    useStore()
+  const {
+    question,
+    duration,
+    provider,
+    model,
+    availableModels,
+    isLoadingModels,
+    setQuestion,
+    setDuration,
+    setProvider,
+    setModel,
+    setAvailableModels,
+    setIsLoadingModels,
+    setView,
+  } = useStore()
 
   // Load models when provider changes
   const loadModels = async (p: string) => {
@@ -173,7 +172,9 @@ function InputView() {
   }
 
   // Load models on mount for default provider
-  useEffect(() => { loadModels(provider) }, [])
+  useEffect(() => {
+    loadModels(provider)
+  }, [])
 
   const handleProviderChange = (p: string) => {
     setProvider(p as any)
@@ -249,9 +250,7 @@ function InputView() {
               DeepScout
             </span>
           </div>
-          <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
-            Autonomous Web Research Engine
-          </p>
+          <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>Autonomous Web Research Engine</p>
         </div>
 
         {/* Question textarea */}
@@ -289,8 +288,7 @@ function InputView() {
                   padding: '7px 0',
                   borderRadius: 'var(--radius-full)',
                   border: `1px solid ${duration === opt.value ? 'var(--accent-teal)' : 'var(--border-light)'}`,
-                  background:
-                    duration === opt.value ? 'var(--accent-teal-dim)' : 'var(--overlay-4)',
+                  background: duration === opt.value ? 'var(--accent-teal-dim)' : 'var(--overlay-4)',
                   color: duration === opt.value ? 'var(--accent-teal)' : 'var(--text-secondary)',
                   fontSize: 13,
                   fontWeight: duration === opt.value ? 700 : 500,
@@ -357,7 +355,9 @@ function InputView() {
           >
             {availableModels.length === 0 && <option value="">No models available</option>}
             {availableModels.map((m) => (
-              <option key={m.id} value={m.id} style={{ background: '#1a1d25', color: '#e0e0e0' }}>{m.name}</option>
+              <option key={m.id} value={m.id} style={{ background: '#1a1d25', color: '#e0e0e0' }}>
+                {m.name}
+              </option>
             ))}
           </select>
         </div>
@@ -371,9 +371,7 @@ function InputView() {
             padding: '13px 0',
             borderRadius: 'var(--radius-button)',
             border: 'none',
-            background: question.trim()
-              ? 'var(--gradient-button)'
-              : 'var(--overlay-6)',
+            background: question.trim() ? 'var(--gradient-button)' : 'var(--overlay-6)',
             color: question.trim() ? '#0a0b0e' : 'var(--text-muted)',
             fontSize: 14,
             fontWeight: 700,
@@ -429,8 +427,6 @@ function RunningView() {
     findingsCount,
     pagesRead,
     searchesCount,
-    setView,
-    setReport,
   } = useStore()
   const logEndRef = useRef<HTMLDivElement>(null)
   const [elapsed, setElapsed] = useState(0)
@@ -657,11 +653,7 @@ function RunningView() {
             { label: 'PAGES READ', value: pagesRead },
             { label: 'FINDINGS', value: findingsCount },
           ].map((stat) => (
-            <div
-              key={stat.label}
-              className="glass-panel"
-              style={{ padding: '12px 14px' }}
-            >
+            <div key={stat.label} className="glass-panel" style={{ padding: '12px 14px' }}>
               <div
                 style={{
                   fontSize: 10,
@@ -740,10 +732,7 @@ function ReportView() {
       }}
     >
       {/* Header card */}
-      <div
-        className="glass-panel"
-        style={{ padding: '16px 20px', flexShrink: 0 }}
-      >
+      <div className="glass-panel" style={{ padding: '16px 20px', flexShrink: 0 }}>
         <div style={{ marginBottom: 6 }}>
           <h1
             style={{
@@ -776,9 +765,7 @@ function ReportView() {
           ].map((s) => (
             <div key={s.label} style={{ display: 'flex', gap: 5, alignItems: 'baseline' }}>
               <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{s.label}:</span>
-              <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
-                {s.value}
-              </span>
+              <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>{s.value}</span>
             </div>
           ))}
         </div>
@@ -795,18 +782,32 @@ function ReportView() {
             background: 'linear-gradient(135deg, rgba(0,212,170,0.04) 0%, var(--bg-panel) 100%)',
           }}
         >
-          <h2 style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 700, color: 'var(--accent-teal)', letterSpacing: '0.06em' }}>
+          <h2
+            style={{
+              margin: '0 0 10px',
+              fontSize: 12,
+              fontWeight: 700,
+              color: 'var(--accent-teal)',
+              letterSpacing: '0.06em',
+            }}
+          >
             EXECUTIVE SUMMARY
           </h2>
-          <p style={{ margin: 0, fontSize: 14, color: 'var(--text-primary)', lineHeight: 1.7 }}>
-            {report.summary}
-          </p>
+          <p style={{ margin: 0, fontSize: 14, color: 'var(--text-primary)', lineHeight: 1.7 }}>{report.summary}</p>
         </div>
 
         {/* Key Findings */}
         {report.findings.length > 0 && (
           <div className="glass-panel" style={{ padding: '16px 20px' }}>
-            <h2 style={{ margin: '0 0 12px', fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.06em' }}>
+            <h2
+              style={{
+                margin: '0 0 12px',
+                fontSize: 12,
+                fontWeight: 700,
+                color: 'var(--text-muted)',
+                letterSpacing: '0.06em',
+              }}
+            >
               KEY FINDINGS
             </h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -859,18 +860,22 @@ function ReportView() {
         {/* Sources */}
         {report.sources.length > 0 && (
           <div className="glass-panel" style={{ padding: '16px 20px' }}>
-            <h2 style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.06em' }}>
+            <h2
+              style={{
+                margin: '0 0 10px',
+                fontSize: 12,
+                fontWeight: 700,
+                color: 'var(--text-muted)',
+                letterSpacing: '0.06em',
+              }}
+            >
               SOURCES
             </h2>
             <ol style={{ margin: 0, padding: '0 0 0 18px', display: 'flex', flexDirection: 'column', gap: 6 }}>
               {report.sources.map((src, i) => (
                 <li key={i}>
-                  <div style={{ fontSize: 13, color: 'var(--text-primary)', marginBottom: 1 }}>
-                    {src.title}
-                  </div>
-                  <div style={{ fontSize: 11, color: 'var(--accent-teal)', wordBreak: 'break-all' }}>
-                    {src.url}
-                  </div>
+                  <div style={{ fontSize: 13, color: 'var(--text-primary)', marginBottom: 1 }}>{src.title}</div>
+                  <div style={{ fontSize: 11, color: 'var(--accent-teal)', wordBreak: 'break-all' }}>{src.url}</div>
                 </li>
               ))}
             </ol>
@@ -880,7 +885,15 @@ function ReportView() {
         {/* Open Questions */}
         {report.openQuestions.length > 0 && (
           <div className="glass-panel" style={{ padding: '16px 20px' }}>
-            <h2 style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.06em' }}>
+            <h2
+              style={{
+                margin: '0 0 10px',
+                fontSize: 12,
+                fontWeight: 700,
+                color: 'var(--text-muted)',
+                letterSpacing: '0.06em',
+              }}
+            >
               OPEN QUESTIONS
             </h2>
             <ul style={{ margin: 0, padding: '0 0 0 18px', display: 'flex', flexDirection: 'column', gap: 6 }}>

@@ -1,14 +1,7 @@
 import type { TextGenerator } from './ai'
 import { searchWeb } from './search'
 import { fetchPageContent } from './fetcher'
-import type {
-  Finding,
-  LogEntry,
-  ResearchConfig,
-  ResearchState,
-  ResearchReport,
-  SearchResult
-} from '../preload/types'
+import type { Finding, LogEntry, ResearchConfig, ResearchState, ResearchReport, SearchResult } from '../preload/types'
 
 function stripCodeFences(text: string): string {
   return text
@@ -45,6 +38,7 @@ function parseJSON<T>(text: string, fallback: T): T {
 export class ResearchEngine {
   private state: ResearchState
   private cancelled = false
+  private abortController = new AbortController()
   private sources: Map<string, string> = new Map()
   private totalSearches = 0
   private totalPagesRead = 0
@@ -52,7 +46,7 @@ export class ResearchEngine {
   constructor(
     private ai: TextGenerator,
     private onLog: (entry: LogEntry) => void,
-    private onStateUpdate: (state: ResearchState) => void
+    private onStateUpdate: (state: ResearchState) => void,
   ) {
     this.state = {
       question: '',
@@ -62,15 +56,20 @@ export class ResearchEngine {
       gaps: [],
       queriesUsed: [],
       cycleCount: 0,
-      status: 'idle'
+      status: 'idle',
     }
   }
 
   cancel(): void {
     this.cancelled = true
+    this.abortController.abort()
     this.state.status = 'cancelled'
     this.log('system', 'Research cancelled by user.')
     this.pushState()
+  }
+
+  private get signal(): AbortSignal {
+    return this.abortController.signal
   }
 
   private log(type: LogEntry['type'], message: string): void {
@@ -114,13 +113,12 @@ ${this.state.queriesUsed.slice(-10).join('\n') || 'None yet'}
 
 Generate one new, specific search query that would fill the most important gap.`
 
-    const response = await this.ai.generateText(systemPrompt, userPrompt, { temperature: 0.6 })
+    const response = await this.ai.generateText(systemPrompt, userPrompt, { temperature: 0.6, signal: this.signal })
     return response.text.trim().replace(/^["']|["']$/g, '')
   }
 
   private async selectResultsToRead(results: SearchResult[]): Promise<number[]> {
-    const systemPrompt =
-      'Select the 3 most relevant results. Return ONLY a JSON array of indices. Example: [0, 2, 5]'
+    const systemPrompt = 'Select the 3 most relevant results. Return ONLY a JSON array of indices. Example: [0, 2, 5]'
     const userPrompt = `Research Question: ${this.state.question}
 
 Search Results:
@@ -129,22 +127,15 @@ ${results.map((r, i) => `[${i}] ${r.title}\n    URL: ${r.url}\n    ${r.snippet.s
 Return a JSON array of the 3 best indices.`
 
     try {
-      const response = await this.ai.generateText(systemPrompt, userPrompt, { temperature: 0.3 })
+      const response = await this.ai.generateText(systemPrompt, userPrompt, { temperature: 0.3, signal: this.signal })
       const indices = parseJSON<number[]>(response.text, [0, 1, 2])
-      return indices
-        .filter((i) => typeof i === 'number' && i >= 0 && i < results.length)
-        .slice(0, 3)
+      return indices.filter((i) => typeof i === 'number' && i >= 0 && i < results.length).slice(0, 3)
     } catch {
       return [0, 1, 2].filter((i) => i < results.length)
     }
   }
 
-  private async extractFindings(
-    pageText: string,
-    url: string,
-    title: string,
-    cycle: number
-  ): Promise<Finding[]> {
+  private async extractFindings(pageText: string, url: string, title: string, cycle: number): Promise<Finding[]> {
     const systemPrompt =
       'Extract key facts relevant to the question. Return a JSON array of {fact, confidence}. Only factual claims. confidence must be "high", "medium", or "low".'
     const userPrompt = `Research Question: ${this.state.question}
@@ -157,7 +148,7 @@ ${pageText.slice(0, 3000)}
 Return a JSON array of findings. Each finding: {"fact": "...", "confidence": "high"|"medium"|"low"}`
 
     try {
-      const response = await this.ai.generateText(systemPrompt, userPrompt, { temperature: 0.3 })
+      const response = await this.ai.generateText(systemPrompt, userPrompt, { temperature: 0.3, signal: this.signal })
       const raw = parseJSON<Array<{ fact: string; confidence: string }>>(response.text, [])
       return raw
         .filter((item) => item.fact && typeof item.fact === 'string')
@@ -168,7 +159,7 @@ Return a JSON array of findings. Each finding: {"fact": "...", "confidence": "hi
           confidence: (['high', 'medium', 'low'].includes(item.confidence)
             ? item.confidence
             : 'medium') as Finding['confidence'],
-          cycle
+          cycle,
         }))
     } catch {
       return []
@@ -176,8 +167,7 @@ Return a JSON array of findings. Each finding: {"fact": "...", "confidence": "hi
   }
 
   private async identifyGaps(): Promise<string[]> {
-    const systemPrompt =
-      'What important aspects remain unexplored? Return a JSON array of strings.'
+    const systemPrompt = 'What important aspects remain unexplored? Return a JSON array of strings.'
     const userPrompt = `Research Question: ${this.state.question}
 
 Facts gathered so far:
@@ -186,7 +176,7 @@ ${this.knowledgeSummary()}
 What important aspects of the question are still not answered or need more investigation? Return a JSON array of gap descriptions.`
 
     try {
-      const response = await this.ai.generateText(systemPrompt, userPrompt, { temperature: 0.5 })
+      const response = await this.ai.generateText(systemPrompt, userPrompt, { temperature: 0.5, signal: this.signal })
       const gaps = parseJSON<string[]>(response.text, [])
       return gaps.filter((g) => typeof g === 'string' && g.trim().length > 0).slice(0, 8)
     } catch {
@@ -206,7 +196,7 @@ What important aspects of the question are still not answered or need more inves
       source: 'Research synthesis',
       sourceUrl: '',
       confidence: 'medium',
-      cycle: 0
+      cycle: 0,
     }
 
     this.state.knowledge = [compressedFinding, ...recent]
@@ -241,7 +231,7 @@ Write a thorough, well-organized research report answering the question based on
     let openQuestions: string[] = []
 
     try {
-      const response = await this.ai.generateText(systemPrompt, userPrompt, { temperature: 0.6 })
+      const response = await this.ai.generateText(systemPrompt, userPrompt, { temperature: 0.6, signal: this.signal })
       const parsed = parseJSON<{
         summary?: string
         methodology?: string
@@ -266,7 +256,7 @@ Write a thorough, well-organized research report answering the question based on
       totalCycles: this.state.cycleCount,
       totalSearches: this.totalSearches,
       totalPagesRead: this.totalPagesRead,
-      duration
+      duration,
     }
   }
 
@@ -281,9 +271,10 @@ Write a thorough, well-organized research report answering the question based on
       gaps: [],
       queriesUsed: [],
       cycleCount: 0,
-      status: 'running'
+      status: 'running',
     }
     this.cancelled = false
+    this.abortController = new AbortController()
     this.sources = new Map()
     this.totalSearches = 0
     this.totalPagesRead = 0
@@ -292,9 +283,13 @@ Write a thorough, well-organized research report answering the question based on
     this.pushState()
 
     // Main research loop
+    let consecutiveDupes = 0
     while (this.timeRemaining() > 5000 && !this.cancelled) {
       this.state.cycleCount++
-      this.log('system', `--- Cycle ${this.state.cycleCount} | ${Math.round(this.timeRemaining() / 1000)}s remaining ---`)
+      this.log(
+        'system',
+        `--- Cycle ${this.state.cycleCount} | ${Math.round(this.timeRemaining() / 1000)}s remaining ---`,
+      )
 
       // Step 1: Generate search query
       let query: string
@@ -308,12 +303,18 @@ Write a thorough, well-organized research report answering the question based on
 
       if (this.cancelled) break
 
-      // Avoid repeating queries
+      // Avoid repeating queries with stall protection
       if (this.state.queriesUsed.includes(query)) {
+        consecutiveDupes++
+        if (consecutiveDupes >= 5) {
+          this.log('system', 'Too many duplicate queries. Research stalled, ending early.')
+          break
+        }
         this.log('system', 'Duplicate query detected, skipping.')
         continue
       }
       this.state.queriesUsed.push(query)
+      consecutiveDupes = 0
 
       // Step 2: Search
       let results: SearchResult[]
@@ -351,7 +352,7 @@ Write a thorough, well-organized research report answering the question based on
         if (!result) continue
 
         this.log('read', `Reading: ${result.url}`)
-        let pageText: string | null = null
+        let pageText: string | null
         try {
           pageText = await fetchPageContent(result.url)
         } catch (err) {
@@ -369,12 +370,7 @@ Write a thorough, well-organized research report answering the question based on
 
         let findings: Finding[] = []
         try {
-          findings = await this.extractFindings(
-            pageText,
-            result.url,
-            result.title,
-            this.state.cycleCount
-          )
+          findings = await this.extractFindings(pageText, result.url, result.title, this.state.cycleCount)
           for (const f of findings) {
             this.log('finding', `[${f.confidence}] ${f.fact}`)
           }

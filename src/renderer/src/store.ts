@@ -62,7 +62,7 @@ const initialState = {
 
 export const useStore = create<DeepScoutStore>()(
   devtools(
-    (set, get) => ({
+    (set, _get) => ({
       ...initialState,
 
       setQuestion: (q) => set({ question: q }),
@@ -75,8 +75,8 @@ export const useStore = create<DeepScoutStore>()(
 
       addLogEntry: (entry) =>
         set((state) => {
-          const newLog = [...state.log, entry]
-          const pagesRead = newLog.filter((e) => e.type === 'read').length
+          const newLog = [...state.log, entry].slice(-500)
+          const pagesRead = entry.type === 'read' ? state.pagesRead + 1 : state.pagesRead
           return { log: newLog, pagesRead }
         }),
 
@@ -93,6 +93,6 @@ export const useStore = create<DeepScoutStore>()(
 
       reset: () => set({ ...initialState }),
     }),
-    { name: 'DeepScoutStore' }
-  )
+    { name: 'DeepScoutStore' },
+  ),
 )

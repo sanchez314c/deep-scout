@@ -2,13 +2,11 @@ import type { SearchResult } from '../preload/types'
 
 export async function searchWeb(query: string): Promise<SearchResult[]> {
   const url = `http://localhost:36694/search?q=${encodeURIComponent(query)}&format=json&categories=general`
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 10_000)
 
   try {
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 10_000)
-
     const response = await fetch(url, { signal: controller.signal })
-    clearTimeout(timer)
 
     if (!response.ok) return []
 
@@ -33,7 +31,7 @@ export async function searchWeb(query: string): Promise<SearchResult[]> {
         title: item.title ?? '',
         url: itemUrl,
         snippet: item.content ?? '',
-        score: item.score ?? 0
+        score: item.score ?? 0,
       })
 
       if (results.length >= 20) break
@@ -42,5 +40,7 @@ export async function searchWeb(query: string): Promise<SearchResult[]> {
     return results
   } catch {
     return []
+  } finally {
+    clearTimeout(timer)
   }
 }
